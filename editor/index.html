@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>이미지 번호 핀 편집기</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+            color: #223149;
+            background: #eef2f7;
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { min-width: 320px; margin: 0; }
+        button, input, select { font: inherit; }
+        button { cursor: pointer; }
+        button:disabled { cursor: not-allowed; opacity: .45; }
+        button:focus-visible, input:focus-visible, select:focus-visible, canvas:focus-visible {
+            outline: 3px solid #8db8f3;
+            outline-offset: 2px;
+        }
+
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            min-height: 82px;
+            padding: 15px 26px;
+            color: #fff;
+            background: #263449;
+            box-shadow: 0 2px 12px #1d2d4630;
+        }
+        .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .brand-mark {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 auto;
+            border: 1px solid #91b0df80;
+            border-radius: 12px;
+            background: #ffffff1d;
+        }
+        .brand h1 { margin: 0 0 3px; font-size: 17px; letter-spacing: -.03em; }
+        .brand p { margin: 0; color: #c7d1e1; font-size: 12px; }
+        .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 36px;
+            padding: 7px 13px;
+            border: 1px solid #cbd4e0;
+            border-radius: 8px;
+            background: #fff;
+            color: #34445c;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: background .15s, border-color .15s, transform .15s;
+        }
+        .button:not(:disabled):hover { border-color: #8099bb; background: #f4f8fd; }
+        .button:not(:disabled):active { transform: translateY(1px); }
+        .button-primary { border-color: #123a7b; background: #123a7b; color: #fff; }
+        .button-primary:not(:disabled):hover { border-color: #092f70; background: #092f70; }
+        .button-header { border-color: #8da0ba; background: transparent; color: #fff; }
+        .button-header:not(:disabled):hover { border-color: #d5e3f5; background: #ffffff18; }
+        .button-header-primary { border-color: #a6c6f8; background: #e9f3ff; color: #174476; }
+        .button-header-primary:not(:disabled):hover { background: #fff; }
+        .button-plain { border-color: transparent; background: transparent; color: #60728c; }
+        .button-plain:not(:disabled):hover { border-color: transparent; background: #eaf0f7; }
+
+        .app-layout { display: grid; grid-template-columns: 326px minmax(0, 1fr); min-height: calc(100vh - 82px); }
+        .sidebar {
+            z-index: 1;
+            padding: 18px 16px 28px;
+            border-right: 1px solid #d9e1eb;
+            background: #fff;
+        }
+        .section { padding: 0 2px 19px; margin-bottom: 18px; border-bottom: 1px solid #e9edf3; }
+        .section:last-child { border-bottom: 0; }
+        .section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .section-title h2 { margin: 0; color: #23354e; font-size: 13px; }
+        .section-title small { color: #77869a; font-size: 11px; }
+        .hint { margin: 7px 0 0; color: #7a889a; font-size: 11px; line-height: 1.55; }
+        .dropzone {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 76px;
+            padding: 12px;
+            border: 1.5px dashed #adc0d9;
+            border-radius: 10px;
+            background: #f6f9fd;
+            cursor: pointer;
+        }
+        .dropzone:hover, .dropzone.is-dragover { border-color: #315f9d; background: #edf5ff; }
+        .dropzone-icon {
+            display: grid;
+            place-items: center;
+            width: 39px;
+            height: 39px;
+            flex: 0 0 auto;
+            border-radius: 10px;
+            background: #e4eefe;
+            color: #1b4d90;
+        }
+        .dropzone strong { display: block; margin-bottom: 4px; color: #253f64; font-size: 12px; }
+        .dropzone > span:last-child > span { display: block; color: #7b8ba2; font-size: 11px; }
+        .upload-actions { display: flex; gap: 7px; margin-top: 10px; }
+        .upload-actions .button { flex: 1; min-width: 0; padding-inline: 8px; }
+        .empty-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+        .image-meta { overflow: hidden; margin-top: 9px; color: #56677f; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+        .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .preset {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            min-height: 62px;
+            padding: 7px 3px 5px;
+            border: 1px solid #dce4ee;
+            border-radius: 8px;
+            background: #fff;
+            color: #56677e;
+            font-size: 10px;
+        }
+        .preset.is-active { border-color: #386db4; box-shadow: 0 0 0 2px #dbeafd; color: #1b4d90; font-weight: 700; }
+        .preset-dot { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 5px #17243c36; color: #fff; font-size: 11px; font-weight: 800; }
+        .control-group { display: grid; gap: 11px; margin-top: 15px; }
+        .control-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #52637a; font-size: 11px; font-weight: 650; }
+        .control-label output { color: #294f82; font-variant-numeric: tabular-nums; }
+        .color-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .color-field { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; padding: 5px 5px 5px 7px; border: 1px solid #dce4ee; border-radius: 7px; color: #66788f; font-size: 10px; }
+        input[type="color"] { width: 29px; height: 25px; padding: 0; border: 0; background: none; cursor: pointer; }
+        input[type="range"] { width: 100%; height: 6px; margin: 7px 0 2px; accent-color: #214f92; cursor: pointer; }
+        select, input[type="number"] { width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid #cfd9e7; border-radius: 7px; background: #fff; color: #334862; font-size: 12px; }
+        .inline-choice { display: flex; align-items: center; gap: 7px; color: #53647a; font-size: 11px; }
+        .inline-choice input { accent-color: #214f92; }
+        .pin-list { display: grid; gap: 5px; max-height: 220px; padding: 0; margin: 0; overflow-y: auto; list-style: none; }
+        .pin-list li { display: flex; align-items: center; gap: 4px; }
+        .pin-list-select { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #34445a; text-align: left; font-size: 11px; }
+        .pin-list-select:hover, .pin-list-select.is-active { border-color: #d4e4fa; background: #eff6ff; }
+        .pin-list-badge { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 3px; border-radius: 50%; background: #123a7b; color: #fff; font-size: 11px; font-weight: 800; }
+        .pin-list-select small { margin-left: auto; color: #8995a6; font-size: 10px; font-variant-numeric: tabular-nums; }
+        .pin-list-delete { width: 27px; height: 27px; flex: 0 0 auto; border: 0; border-radius: 6px; background: transparent; color: #8492a6; font-size: 17px; line-height: 1; }
+        .pin-list-delete:hover { background: #fff0f0; color: #bc3e3e; }
+        .list-actions { display: flex; gap: 7px; margin-top: 9px; }
+        .list-actions .button { flex: 1; min-height: 31px; padding: 4px 5px; font-size: 10px; }
+
+        .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        .workspace-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 9px 21px; border-bottom: 1px solid #dbe3ed; background: #f8fafd; }
+        .workspace-title { display: flex; align-items: center; gap: 10px; color: #4f6075; font-size: 12px; }
+        .workspace-title strong { color: #283c57; font-size: 12px; }
+        .workspace-title span { color: #8290a2; font-size: 11px; }
+        .zoom-controls { display: flex; align-items: center; gap: 5px; }
+        .zoom-controls .button { min-width: 29px; min-height: 29px; padding: 3px 7px; font-size: 11px; }
+        .zoom-value { min-width: 42px; color: #425872; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+        .stage {
+            position: relative;
+            flex: 1;
+            min-height: 460px;
+            max-height: calc(100vh - 138px);
+            overflow: auto;
+            background-color: #edf1f6;
+            background-image: radial-gradient(#cdd7e4 0.75px, transparent 0.75px);
+            background-size: 18px 18px;
+        }
+        .stage.is-dragover { outline: 3px dashed #4e82c8; outline-offset: -13px; background-color: #e4effd; }
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 450px; padding: 25px; text-align: center; }
+        .empty-icon { display: grid; place-items: center; width: 68px; height: 68px; margin-bottom: 18px; border: 1px solid #d3dfed; border-radius: 19px; background: #fff; color: #4a75ab; box-shadow: 0 8px 22px #31527812; }
+        .empty-state h2 { margin: 0 0 7px; color: #344b69; font-size: 16px; }
+        .empty-state p { margin: 0 0 18px; color: #7a899c; font-size: 12px; line-height: 1.6; }
+        .canvas-wrap { position: relative; width: max-content; margin: 30px auto; box-shadow: 0 12px 40px #1f324c25, 0 0 0 1px #cdd7e4; background: #fff; }
+        canvas { display: block; cursor: crosshair; touch-action: none; }
+        .pin-popover { position: absolute; z-index: 4; width: 171px; padding: 9px; border: 1px solid #bed0e8; border-radius: 9px; background: #fff; box-shadow: 0 9px 25px #1f33583d; }
+        .pin-popover label { display: block; margin-bottom: 5px; color: #405672; font-size: 11px; font-weight: 750; }
+        .pin-popover-row { display: flex; gap: 5px; }
+        .pin-popover input { min-width: 0; }
+        .pin-popover button { width: 32px; flex: 0 0 auto; border: 1px solid #e1e7ef; border-radius: 7px; background: #fff; color: #b34646; font-size: 15px; }
+        .pin-popover button:hover { background: #fff1f1; }
+        .workspace-footer { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-height: 37px; padding: 8px 20px; border-top: 1px solid #dbe3ed; background: #f8fafd; color: #718198; font-size: 11px; }
+        .toast { position: fixed; right: 22px; bottom: 20px; z-index: 10; max-width: min(390px, calc(100vw - 40px)); padding: 11px 15px; border-radius: 9px; background: #233951; color: #fff; box-shadow: 0 9px 25px #15293d45; font-size: 12px; }
+        .toast.is-error { background: #9d3b3b; }
+
+        @media (max-width: 900px) {
+            .app-header { align-items: flex-start; flex-wrap: wrap; padding: 13px 16px; }
+            .app-layout { grid-template-columns: 1fr; }
+            .sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; border-right: 0; border-bottom: 1px solid #d9e1eb; }
+            .sidebar .section { margin-bottom: 10px; }
+            .stage { max-height: none; min-height: 460px; }
+        }
+        @media (max-width: 590px) {
+            .sidebar { display: block; }
+            .workspace-toolbar, .workspace-footer { flex-wrap: wrap; }
+            .workspace-title span { display: none; }
+            .header-actions { width: 100%; }
+            .header-actions .button { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+                <svg width="25" height="25" viewBox="0 0 24 24" fill="none"><path d="M8 16.5 4.5 20M11 12.7 14.8 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.5" cy="7.5" r="4.3" fill="#fff" stroke="#fff"/><text x="16.5" y="9.5" text-anchor="middle" fill="#263449" font-size="6" font-weight="800">1</text><circle cx="7.5" cy="16.7" r="1.6" fill="#fff"/></svg>
+            </div>
+            <div><h1 data-i18n="title">이미지 번호 핀 편집기</h1><p data-i18n="subtitle">화면을 클릭해 설명 번호를 표시하고, 원본 크기의 PNG로 저장</p></div>
+        </div>
+        <div class="header-actions">
+            <select id="languageSelect" aria-label="Language / 언어" style="width:auto;min-height:36px;background:#354860;color:#fff;border-color:#7285a1"><option value="ko">한국어</option><option value="en">English</option></select>
+            <button class="button button-header" id="copyButton" type="button" disabled><span aria-hidden="true">⧉</span> <span data-i18n="copy">이미지 복사</span></button>
+            <button class="button button-header-primary" id="saveButton" type="button" disabled><span aria-hidden="true">↓</span> <span data-i18n="save">PNG 저장</span></button>
+        </div>
+    </header>
+
+    <main class="app-layout">
+        <aside class="sidebar" aria-label="편집 설정" data-i18n-aria="settingsAria">
+            <section class="section">
+                <div class="section-title"><h2 data-i18n="uploadSection">1. 이미지 불러오기</h2></div>
+                <label class="dropzone" id="uploadZone" for="imageInput">
+                    <span class="dropzone-icon" aria-hidden="true">▧</span>
+                    <span><strong data-i18n="uploadAction">클릭하거나 이미지를 끌어놓기</strong><span data-i18n="uploadTypes">PNG · JPG · WEBP 등 이미지 파일</span></span>
+                </label>
+                <input id="imageInput" type="file" accept="image/*" hidden />
+                <div class="upload-actions">
+                    <button class="button button-primary" id="fileLoadButton" type="button" data-i18n="fileLoad">파일에서 불러오기</button>
+                    <button class="button" id="clipboardLoadButton" type="button" data-i18n="clipboardLoad">클립보드에서 붙여넣기</button>
+                </div>
+                <div class="image-meta" id="imageMeta">이미지를 업로드하면 편집할 수 있음</div>
+                <p class="hint" data-i18n="uploadHint">이미지를 바꾸면 현재 핀 목록은 초기화됨. Ctrl+V로 이미지 붙여넣기도 가능</p>
+            </section>
+
+            <section class="section">
+                <div class="section-title"><h2 data-i18n="designSection">2. 핀 디자인</h2><small data-i18n="appliesAll">모든 핀에 적용</small></div>
+                <div class="preset-grid" id="presetGrid" aria-label="디자인 프리셋" data-i18n-aria="presetsAria">
+                    <button class="preset" type="button" data-preset="navy"><span class="preset-dot" style="background:#103b80">1</span><span data-i18n="navy">네이비</span></button>
+                    <button class="preset" type="button" data-preset="sky"><span class="preset-dot" style="background:#0877b7">1</span><span data-i18n="sky">블루</span></button>
+                    <button class="preset" type="button" data-preset="coral"><span class="preset-dot" style="background:#d55946">1</span><span data-i18n="coral">코랄</span></button>
+                    <button class="preset" type="button" data-preset="charcoal"><span class="preset-dot" style="background:#263247">1</span><span data-i18n="charcoal">차콜</span></button>
+                </div>
+                <div class="control-group">
+                    <div class="color-grid">
+                        <label class="color-field"><span data-i18n="badgeColor">핀 색</span><input id="badgeColor" type="color" value="#103b80" /></label>
+                        <label class="color-field"><span data-i18n="textColor">숫자</span><input id="textColor" type="color" value="#ffffff" /></label>
+                        <label class="color-field"><span data-i18n="lineColor">연결선</span><input id="lineColor" type="color" value="#103b80" /></label>
+                    </div>
+                    <label><span class="control-label"><span data-i18n="radius">핀 크기</span><output id="radiusValue">21px</output></span><input id="radius" type="range" min="13" max="43" value="21" /></label>
+                    <label><span class="control-label"><span data-i18n="fontSize">숫자 크기</span><output id="fontSizeValue">18px</output></span><input id="fontSize" type="range" min="11" max="32" value="18" /></label>
+                    <label><span class="control-label"><span data-i18n="lineWidth">연결선 두께</span><output id="lineWidthValue">2px</output></span><input id="lineWidth" type="range" min="1" max="6" step="0.5" value="2" /></label>
+                    <label><span class="control-label"><span data-i18n="dotRadius">목표점 크기</span><output id="dotRadiusValue">4px</output></span><input id="dotRadius" type="range" min="2" max="9" value="4" /></label>
+                    <label class="inline-choice"><input id="shadow" type="checkbox" checked /> <span data-i18n="shadow">핀 그림자 표시</span></label>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-title"><h2 data-i18n="placementSection">3. 새 핀 위치</h2><small data-i18n="newPinsOnly">추가할 핀부터 적용</small></div>
+                <div class="control-group" style="margin-top:0">
+                    <label><span class="control-label" data-i18n="placement">번호 위치</span><select id="direction"><option value="up-right" data-i18n="upRight">클릭한 곳의 오른쪽 위</option><option value="up-left" data-i18n="upLeft">클릭한 곳의 왼쪽 위</option><option value="down-right" data-i18n="downRight">클릭한 곳의 오른쪽 아래</option><option value="down-left" data-i18n="downLeft">클릭한 곳의 왼쪽 아래</option></select></label>
+                    <label><span class="control-label"><span data-i18n="distance">연결 거리</span><output id="distanceValue">46px</output></span><input id="distance" type="range" min="28" max="110" value="46" /></label>
+                </div>
+                <p class="hint" data-i18n="dragHint">핀 원을 끌면 번호 위치만 이동하며, 연결선의 목표점은 유지됨</p>
+            </section>
+
+            <section class="section">
+                <div class="section-title"><h2 data-i18n="pinListTitle">번호 핀 목록</h2><small id="pinCount">0개</small></div>
+                <ol class="pin-list" id="pinList"></ol>
+                <div class="list-actions"><button class="button" id="renumberButton" type="button" disabled data-i18n="renumber">1부터 다시 정렬</button><button class="button" id="clearButton" type="button" disabled data-i18n="clear">전체 지우기</button></div>
+            </section>
+        </aside>
+
+        <section class="workspace" aria-label="이미지 편집 영역" data-i18n-aria="workspaceAria">
+            <div class="workspace-toolbar">
+                <div class="workspace-title"><strong data-i18n="workspaceTitle">편집 화면</strong><span data-i18n="workspaceHint">화면 클릭: 핀 추가 · 핀 클릭: 번호 수정 · 핀 끌기: 위치 조정</span></div>
+                <div class="zoom-controls" aria-label="화면 확대율" data-i18n-aria="zoomAria">
+                    <button class="button" id="zoomOutButton" type="button" disabled aria-label="축소" data-i18n-aria="zoomOut">−</button>
+                    <span class="zoom-value" id="zoomValue">—</span>
+                    <button class="button" id="zoomInButton" type="button" disabled aria-label="확대" data-i18n-aria="zoomIn">＋</button>
+                    <button class="button" id="fitButton" type="button" disabled data-i18n="fit">맞춤</button>
+                    <button class="button" id="actualButton" type="button" disabled>100%</button>
+                </div>
+            </div>
+            <div class="stage" id="stage">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon" aria-hidden="true">▧</div>
+                    <h2 data-i18n="emptyTitle">표시할 화면 이미지를 불러오세요</h2>
+                    <p data-i18n-html="emptyHelp">이미지의 원하는 위치를 차례로 클릭하면 번호 핀이 생성됨<br />완성한 이미지는 원본 해상도로 저장하거나 복사 가능</p>
+                    <div class="empty-actions">
+                        <button class="button button-primary" id="emptyUploadButton" type="button" data-i18n="fileLoad">파일에서 불러오기</button>
+                        <button class="button" id="emptyClipboardButton" type="button" data-i18n="clipboardLoad">클립보드에서 붙여넣기</button>
+                    </div>
+                </div>
+                <div class="canvas-wrap" id="canvasWrap" hidden>
+                    <canvas id="imageCanvas" aria-label="번호 핀을 추가할 이미지" data-i18n-aria="canvasAria" tabindex="0"></canvas>
+                    <div class="pin-popover" id="pinPopover" hidden>
+                        <label for="pinNumberInput" data-i18n="editNumber">번호 수정</label>
+                        <div class="pin-popover-row"><input id="pinNumberInput" type="number" min="1" max="9999" inputmode="numeric" /><button id="deletePinButton" type="button" title="이 핀 삭제" aria-label="선택한 핀 삭제" data-i18n-title="deleteThis" data-i18n-aria="deleteSelected">×</button></div>
+                    </div>
+                </div>
+            </div>
+            <div class="workspace-footer"><span data-i18n="footerOriginal">원본 이미지 내용은 변경하지 않고 번호·연결선만 PNG에 합성</span><span data-i18n="footerLocal">이미지는 브라우저 안에서만 처리됨</span></div>
+        </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            const $ = (id) => document.getElementById(id);
+            const canvas = $('imageCanvas');
+            const canvasWrap = $('canvasWrap');
+            const stage = $('stage');
+            const popover = $('pinPopover');
+            const numberInput = $('pinNumberInput');
+            const presets = {
+                navy: { badgeColor: '#103b80', textColor: '#ffffff', lineColor: '#103b80' },
+                sky: { badgeColor: '#0877b7', textColor: '#ffffff', lineColor: '#0877b7' },
+                coral: { badgeColor: '#d55946', textColor: '#ffffff', lineColor: '#d55946' },
+                charcoal: { badgeColor: '#263247', textColor: '#ffffff', lineColor: '#263247' }
+            };
+            const defaultStyle = {
+                ...presets.navy, radius: 21, fontSize: 18, lineWidth: 2,
+                dotRadius: 4, distance: 46, direction: 'up-right', shadow: true, preset: 'navy'
+            };
+            const translations = {
+                ko: {
+                    title: '이미지 번호 핀 편집기', subtitle: '화면을 클릭해 설명 번호를 표시하고, 원본 크기의 PNG로 저장',
+                    copy: '이미지 복사', save: 'PNG 저장', uploadSection: '1. 이미지 불러오기',
+                    fileLoad: '파일에서 불러오기', clipboardLoad: '클립보드에서 붙여넣기',
+                    uploadAction: '클릭하거나 이미지를 끌어놓기', uploadTypes: 'PNG · JPG · WEBP 등 이미지 파일',
+                    noImage: '이미지를 업로드하면 편집할 수 있음', uploadHint: '이미지를 바꾸면 핀 목록은 초기화됨. Ctrl+V도 가능하며 클립보드 버튼에는 브라우저 권한이 필요할 수 있음',
+                    designSection: '2. 핀 디자인', appliesAll: '모든 핀에 적용', navy: '네이비', sky: '블루', coral: '코랄', charcoal: '차콜',
+                    badgeColor: '핀 색', textColor: '숫자', lineColor: '연결선', radius: '핀 크기', fontSize: '숫자 크기',
+                    lineWidth: '연결선 두께', dotRadius: '목표점 크기', shadow: '핀 그림자 표시',
+                    placementSection: '3. 새 핀 위치', newPinsOnly: '추가할 핀부터 적용', placement: '번호 위치',
+                    upRight: '클릭한 곳의 오른쪽 위', upLeft: '클릭한 곳의 왼쪽 위', downRight: '클릭한 곳의 오른쪽 아래', downLeft: '클릭한 곳의 왼쪽 아래',
+                    distance: '연결 거리', dragHint: '핀 원을 끌면 번호 위치만 이동하며, 연결선의 목표점은 유지됨',
+                    pinListTitle: '번호 핀 목록', renumber: '1부터 다시 정렬', clear: '전체 지우기',
+                    workspaceTitle: '편집 화면', workspaceHint: '화면 클릭: 핀 추가 · 핀 클릭: 번호 수정 · 핀 끌기: 위치 조정',
+                    fit: '맞춤', emptyTitle: '표시할 화면 이미지를 불러오세요',
+                    emptyHelp: '이미지의 원하는 위치를 차례로 클릭하면 번호 핀이 생성됨<br />완성한 이미지는 원본 해상도로 저장하거나 복사 가능',
+                    editNumber: '번호 수정', deleteThis: '이 핀 삭제', deleteSelected: '선택한 핀 삭제',
+                    footerOriginal: '원본 이미지 내용은 변경하지 않고 번호·연결선만 PNG에 합성', footerLocal: '이미지는 브라우저 안에서만 처리됨',
+                    settingsAria: '편집 설정', workspaceAria: '이미지 편집 영역', zoomAria: '화면 확대율', presetsAria: '디자인 프리셋',
+                    zoomOut: '축소', zoomIn: '확대', canvasAria: '번호 핀을 추가할 이미지',
+                    pinCount: (count) => `${count}개`, emptyPins: '이미지를 클릭하면 1번부터 추가됨',
+                    pinLabel: (number) => `${number}번 핀`, pinSelect: (number) => `${number}번 핀 선택 및 번호 수정`, pinDelete: (number) => `${number}번 핀 삭제`,
+                    invalidFile: '이미지 파일을 선택해 주세요', replaceConfirm: '이미지를 바꾸면 현재 번호 핀이 모두 지워집니다. 계속할까요?',
+                    invalidImage: '이미지 크기를 읽을 수 없습니다', imageLoaded: '이미지 불러오기 완료. 원하는 위치를 클릭해 번호를 추가하세요',
+                    imageOpenFailed: '이 이미지를 열 수 없습니다', clearConfirm: '모든 번호 핀을 지울까요?',
+                    needImage: '이미지를 먼저 불러와 주세요', pngFailed: 'PNG 이미지를 만들 수 없습니다', saveDone: '원본 해상도의 PNG 파일 저장 완료',
+                    saveFailed: '저장에 실패했습니다', copyUnsupported: '이 브라우저에서는 이미지 복사를 지원하지 않습니다. PNG 저장을 사용해 주세요',
+                    copyDone: '이미지를 클립보드에 복사했습니다', copyFailed: '이미지 복사 권한이 없습니다. PNG 저장을 사용하거나 HTTPS·localhost에서 다시 열어 주세요',
+                    clipboardUnsupported: '이 브라우저에서는 클립보드 직접 읽기를 지원하지 않습니다. Ctrl+V로 붙여넣거나 HTTPS·localhost에서 열어 주세요',
+                    clipboardEmpty: '클립보드에 이미지가 없습니다', clipboardDenied: '클립보드 읽기 권한이 거부되었습니다. 브라우저 권한을 확인하거나 Ctrl+V를 사용해 주세요',
+                    clipboardReadFailed: '클립보드 이미지를 불러오지 못했습니다. Ctrl+V로 다시 시도해 주세요',
+                    fileSuffix: '번호핀'
+                },
+                en: {
+                    title: 'Image Number Pin Editor', subtitle: 'Click an image to add numbered callouts, then save at its original resolution',
+                    copy: 'Copy image', save: 'Save PNG', uploadSection: '1. Upload image',
+                    fileLoad: 'Load from file', clipboardLoad: 'Paste from clipboard',
+                    uploadAction: 'Click or drop an image here', uploadTypes: 'PNG, JPG, WEBP, and other images',
+                    noImage: 'Upload an image to start editing', uploadHint: 'Replacing an image clears its pins. Ctrl+V also works; the clipboard button may require browser permission',
+                    designSection: '2. Pin design', appliesAll: 'Applies to all pins', navy: 'Navy', sky: 'Blue', coral: 'Coral', charcoal: 'Charcoal',
+                    badgeColor: 'Pin', textColor: 'Number', lineColor: 'Line', radius: 'Pin size', fontSize: 'Number size',
+                    lineWidth: 'Line width', dotRadius: 'Target dot', shadow: 'Show pin shadow',
+                    placementSection: '3. New pin position', newPinsOnly: 'Applies to new pins', placement: 'Number position',
+                    upRight: 'Above right of click', upLeft: 'Above left of click', downRight: 'Below right of click', downLeft: 'Below left of click',
+                    distance: 'Line length', dragHint: 'Drag a pin circle to move its number; the target dot stays in place',
+                    pinListTitle: 'Number pins', renumber: 'Renumber from 1', clear: 'Clear all',
+                    workspaceTitle: 'Editor', workspaceHint: 'Click: add pin · Click pin: edit number · Drag pin: move number',
+                    fit: 'Fit', emptyTitle: 'Upload an image to annotate',
+                    emptyHelp: 'Click locations on the image to add numbered pins in order<br />Save or copy the result at the original image resolution',
+                    editNumber: 'Edit number', deleteThis: 'Delete this pin', deleteSelected: 'Delete selected pin',
+                    footerOriginal: 'Original image content stays intact; pins and lines are combined in the PNG', footerLocal: 'Your image is processed only in this browser',
+                    settingsAria: 'Editor settings', workspaceAria: 'Image editor', zoomAria: 'Image zoom', presetsAria: 'Design presets',
+                    zoomOut: 'Zoom out', zoomIn: 'Zoom in', canvasAria: 'Image for placing numbered pins',
+                    pinCount: (count) => `${count} pins`, emptyPins: 'Click the image to add pin 1',
+                    pinLabel: (number) => `Pin ${number}`, pinSelect: (number) => `Select and edit pin ${number}`, pinDelete: (number) => `Delete pin ${number}`,
+                    invalidFile: 'Choose an image file', replaceConfirm: 'Replacing the image will remove all current pins. Continue?',
+                    invalidImage: 'Cannot read the image dimensions', imageLoaded: 'Image loaded. Click a location to add a pin',
+                    imageOpenFailed: 'Cannot open this image', clearConfirm: 'Delete all number pins?',
+                    needImage: 'Upload an image first', pngFailed: 'Could not create the PNG image', saveDone: 'PNG saved at original resolution',
+                    saveFailed: 'Save failed', copyUnsupported: 'This browser does not support copying images. Use Save PNG instead',
+                    copyDone: 'Image copied to clipboard', copyFailed: 'Image copy was blocked. Save the PNG or open this page over HTTPS or localhost',
+                    clipboardUnsupported: 'Direct clipboard access is unavailable. Paste with Ctrl+V or open this page over HTTPS or localhost',
+                    clipboardEmpty: 'There is no image in the clipboard', clipboardDenied: 'Clipboard read permission was denied. Check browser permissions or paste with Ctrl+V',
+                    clipboardReadFailed: 'Could not load the clipboard image. Try Ctrl+V instead',
+                    fileSuffix: 'number-pins'
+                }
+            };
+            const style = { ...defaultStyle };
+            let language = (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+            let sourceImage = null;
+            let sourceName = '';
+            let pins = [];
+            let selectedId = null;
+            let nextId = 1;
+            let nextNumber = 1;
+            let zoom = 1;
+            let pointer = null;
+            let toastTimer = null;
+
+            try {
+                const savedLanguage = localStorage.getItem('number-pin-language');
+                if (savedLanguage === 'ko' || savedLanguage === 'en') language = savedLanguage;
+            } catch (_) { /* 언어 설정 저장을 사용할 수 없는 환경 */ }
+
+            function t(key, ...args) {
+                const value = translations[language][key] ?? translations.ko[key] ?? key;
+                return typeof value === 'function' ? value(...args) : value;
+            }
+
+            function applyLanguage() {
+                document.documentElement.lang = language;
+                document.title = t('title');
+                $('languageSelect').value = language;
+                for (const element of document.querySelectorAll('[data-i18n]')) element.textContent = t(element.dataset.i18n);
+                for (const element of document.querySelectorAll('[data-i18n-html]')) element.innerHTML = t(element.dataset.i18nHtml);
+                for (const element of document.querySelectorAll('[data-i18n-aria]')) element.setAttribute('aria-label', t(element.dataset.i18nAria));
+                for (const element of document.querySelectorAll('[data-i18n-title]')) element.title = t(element.dataset.i18nTitle);
+                if (!sourceImage) $('imageMeta').textContent = t('noImage');
+                renderPinList();
+            }
+
+            try {
+                const saved = JSON.parse(localStorage.getItem('number-pin-style') || 'null');
+                if (saved && typeof saved === 'object') {
+                    for (const key of Object.keys(defaultStyle)) {
+                        if (typeof saved[key] === typeof defaultStyle[key]) style[key] = saved[key];
+                    }
+                }
+            } catch (_) { /* 설정 저장을 사용할 수 없는 환경 */ }
+
+            function notify(message, error = false) {
+                const toast = $('toast');
+                clearTimeout(toastTimer);
+                toast.textContent = message;
+                toast.classList.toggle('is-error', error);
+                toast.hidden = false;
+                toastTimer = setTimeout(() => { toast.hidden = true; }, 3300);
+            }
+
+            function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+            function findPin(id) { return pins.find((pin) => pin.id === id); }
+            function badgeCenter(pin) { return { x: pin.x + pin.dx, y: pin.y + pin.dy }; }
+            function badgeRadius(ctx, pin) {
+                ctx.font = `800 ${style.fontSize}px "Segoe UI", sans-serif`;
+                return Math.max(style.radius, ctx.measureText(String(pin.number)).width / 2 + 8);
+            }
+
+            function drawScene(ctx, showSelection) {
+                if (!sourceImage) return;
+                ctx.clearRect(0, 0, sourceImage.naturalWidth, sourceImage.naturalHeight);
+                ctx.drawImage(sourceImage, 0, 0, sourceImage.naturalWidth, sourceImage.naturalHeight);
+
+                for (const pin of pins) {
+                    const center = badgeCenter(pin);
+                    const radius = badgeRadius(ctx, pin);
+                    const vx = pin.x - center.x;
+                    const vy = pin.y - center.y;
+                    const length = Math.hypot(vx, vy) || 1;
+                    const ux = vx / length;
+                    const uy = vy / length;
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = style.lineColor;
+                    ctx.lineWidth = style.lineWidth;
+                    ctx.beginPath();
+                    ctx.moveTo(center.x + ux * (radius + 1), center.y + uy * (radius + 1));
+                    ctx.lineTo(pin.x - ux * style.dotRadius, pin.y - uy * style.dotRadius);
+                    ctx.stroke();
+
+                    ctx.fillStyle = style.lineColor;
+                    ctx.beginPath();
+                    ctx.arc(pin.x, pin.y, style.dotRadius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (style.shadow) {
+                        ctx.shadowColor = 'rgba(12, 35, 66, .32)';
+                        ctx.shadowBlur = 7;
+                        ctx.shadowOffsetY = 2;
+                    }
+                    ctx.fillStyle = style.badgeColor;
+                    ctx.beginPath();
+                    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.shadowBlur = 0;
+                    ctx.shadowOffsetY = 0;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    if (showSelection && pin.id === selectedId) {
+                        ctx.strokeStyle = '#f3aa31';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.arc(center.x, center.y, radius + 4, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    ctx.fillStyle = style.textColor;
+                    ctx.font = `800 ${style.fontSize}px "Segoe UI", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(String(pin.number), center.x, center.y + .5);
+                    ctx.restore();
+                }
+            }
+
+            function redraw() {
+                if (!sourceImage) return;
+                drawScene(canvas.getContext('2d'), true);
+            }
+
+            function renderPinList() {
+                const list = $('pinList');
+                list.replaceChildren();
+                $('pinCount').textContent = t('pinCount', pins.length);
+                $('renumberButton').disabled = pins.length === 0;
+                $('clearButton').disabled = pins.length === 0;
+                if (pins.length === 0) {
+                    const item = document.createElement('li');
+                    item.className = 'hint';
+                    item.textContent = t('emptyPins');
+                    list.append(item);
+                    return;
+                }
+                for (const pin of pins) {
+                    const item = document.createElement('li');
+                    const select = document.createElement('button');
+                    select.type = 'button';
+                    select.className = `pin-list-select${pin.id === selectedId ? ' is-active' : ''}`;
+                    select.setAttribute('aria-label', t('pinSelect', pin.number));
+                    const badge = document.createElement('span');
+                    badge.className = 'pin-list-badge';
+                    badge.textContent = String(pin.number);
+                    const label = document.createElement('span');
+                    label.textContent = t('pinLabel', pin.number);
+                    const position = document.createElement('small');
+                    position.textContent = `${Math.round(pin.x)}, ${Math.round(pin.y)}`;
+                    select.append(badge, label, position);
+                    select.addEventListener('click', () => {
+                        selectedId = pin.id;
+                        redraw();
+                        renderPinList();
+                        showPopover(pin);
+                    });
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'pin-list-delete';
+                    remove.textContent = '×';
+                    remove.setAttribute('aria-label', t('pinDelete', pin.number));
+                    remove.addEventListener('click', () => deletePin(pin.id));
+                    item.append(select, remove);
+                    list.append(item);
+                }
+            }
+
+            function hidePopover() { popover.hidden = true; }
+            function showPopover(pin) {
+                const center = badgeCenter(pin);
+                const radius = badgeRadius(canvas.getContext('2d'), pin);
+                const left = clamp(center.x * zoom - 85, 5, Math.max(5, canvas.clientWidth - 176));
+                const above = center.y * zoom - radius * zoom - 80;
+                popover.style.left = `${left}px`;
+                popover.style.top = `${above >= 5 ? above : center.y * zoom + radius * zoom + 8}px`;
+                numberInput.value = String(pin.number);
+                popover.hidden = false;
+                numberInput.focus();
+                numberInput.select();
+            }
+
+            function deletePin(id) {
+                pins = pins.filter((pin) => pin.id !== id);
+                if (selectedId === id) selectedId = null;
+                hidePopover();
+                redraw();
+                renderPinList();
+            }
+
+            function setZoom(value) {
+                if (!sourceImage) return;
+                zoom = clamp(value, .05, 3);
+                canvas.style.width = `${Math.round(sourceImage.naturalWidth * zoom)}px`;
+                canvas.style.height = `${Math.round(sourceImage.naturalHeight * zoom)}px`;
+                $('zoomValue').textContent = `${Math.round(zoom * 100)}%`;
+                hidePopover();
+            }
+
+            function fitZoom() {
+                if (!sourceImage) return;
+                const availableWidth = Math.max(120, stage.clientWidth - 74);
+                const availableHeight = Math.max(140, stage.clientHeight - 74);
+                setZoom(Math.min(1.5, availableWidth / sourceImage.naturalWidth, availableHeight / sourceImage.naturalHeight));
+            }
+
+            function chooseOffset(x, y) {
+                const amount = style.distance / Math.SQRT2;
+                let dx = style.direction.endsWith('right') ? amount : -amount;
+                let dy = style.direction.startsWith('up') ? -amount : amount;
+                const margin = style.radius + 9;
+                if (x + dx < margin || x + dx > sourceImage.naturalWidth - margin) dx = -dx;
+                if (y + dy < margin || y + dy > sourceImage.naturalHeight - margin) dy = -dy;
+                dx = clamp(x + dx, margin, Math.max(margin, sourceImage.naturalWidth - margin)) - x;
+                dy = clamp(y + dy, margin, Math.max(margin, sourceImage.naturalHeight - margin)) - y;
+                return { dx, dy };
+            }
+
+            function addPin(x, y) {
+                const offset = chooseOffset(x, y);
+                pins.push({ id: nextId++, number: nextNumber++, x, y, ...offset });
+                selectedId = null;
+                hidePopover();
+                redraw();
+                renderPinList();
+            }
+
+            function imagePoint(event) {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: clamp((event.clientX - rect.left) * canvas.width / rect.width, 0, canvas.width),
+                    y: clamp((event.clientY - rect.top) * canvas.height / rect.height, 0, canvas.height)
+                };
+            }
+
+            function hitPin(x, y) {
+                const ctx = canvas.getContext('2d');
+                return [...pins].reverse().find((pin) => {
+                    const center = badgeCenter(pin);
+                    return Math.hypot(x - center.x, y - center.y) <= badgeRadius(ctx, pin) + 5 / zoom;
+                });
+            }
+
+            canvas.addEventListener('pointerdown', (event) => {
+                if (!sourceImage) return;
+                event.preventDefault();
+                const point = imagePoint(event);
+                const hit = hitPin(point.x, point.y);
+                canvas.setPointerCapture(event.pointerId);
+                hidePopover();
+                if (hit) {
+                    selectedId = hit.id;
+                    pointer = { kind: 'pin', id: hit.id, start: point, dx: hit.dx, dy: hit.dy, moved: false };
+                } else {
+                    selectedId = null;
+                    pointer = { kind: 'new', start: point, moved: false };
+                }
+                redraw();
+                renderPinList();
+            });
+
+            canvas.addEventListener('pointermove', (event) => {
+                if (!pointer) return;
+                const point = imagePoint(event);
+                const distance = Math.hypot(point.x - pointer.start.x, point.y - pointer.start.y);
+                if (distance > 3 / zoom) pointer.moved = true;
+                if (pointer.kind !== 'pin' || !pointer.moved) return;
+                const pin = findPin(pointer.id);
+                if (!pin) return;
+                const radius = badgeRadius(canvas.getContext('2d'), pin);
+                const margin = radius + 3;
+                pin.dx = clamp(pin.x + pointer.dx + point.x - pointer.start.x, margin, Math.max(margin, canvas.width - margin)) - pin.x;
+                pin.dy = clamp(pin.y + pointer.dy + point.y - pointer.start.y, margin, Math.max(margin, canvas.height - margin)) - pin.y;
+                redraw();
+            });
+
+            canvas.addEventListener('pointerup', () => {
+                if (!pointer) return;
+                if (pointer.kind === 'new' && !pointer.moved) addPin(pointer.start.x, pointer.start.y);
+                if (pointer.kind === 'pin' && !pointer.moved) {
+                    const pin = findPin(pointer.id);
+                    if (pin) showPopover(pin);
+                }
+                pointer = null;
+            });
+            canvas.addEventListener('pointercancel', () => { pointer = null; });
+
+            numberInput.addEventListener('input', () => {
+                const pin = findPin(selectedId);
+                const value = Number(numberInput.value);
+                if (!pin || !Number.isInteger(value) || value < 1 || value > 9999) return;
+                pin.number = value;
+                redraw();
+                renderPinList();
+            });
+            numberInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === 'Escape') {
+                    event.preventDefault();
+                    hidePopover();
+                    canvas.focus();
+                }
+            });
+            $('deletePinButton').addEventListener('click', () => { if (selectedId !== null) deletePin(selectedId); });
+
+            function syncControls() {
+                for (const id of ['badgeColor', 'textColor', 'lineColor', 'radius', 'fontSize', 'lineWidth', 'dotRadius', 'distance', 'direction', 'shadow']) {
+                    const control = $(id);
+                    if (id === 'shadow') control.checked = style.shadow;
+                    else control.value = style[id];
+                }
+                for (const id of ['radius', 'fontSize', 'lineWidth', 'dotRadius', 'distance']) $(id + 'Value').textContent = `${style[id]}px`;
+                for (const button of document.querySelectorAll('[data-preset]')) button.classList.toggle('is-active', button.dataset.preset === style.preset);
+                redraw();
+            }
+
+            function persistStyle() {
+                try { localStorage.setItem('number-pin-style', JSON.stringify(style)); }
+                catch (_) { /* 비공개 브라우징 등 저장 제한 환경 */ }
+            }
+
+            for (const id of ['badgeColor', 'textColor', 'lineColor', 'radius', 'fontSize', 'lineWidth', 'dotRadius', 'distance', 'direction', 'shadow']) {
+                $(id).addEventListener('input', () => {
+                    style[id] = id === 'shadow' ? $(id).checked : ['radius', 'fontSize', 'lineWidth', 'dotRadius', 'distance'].includes(id) ? Number($(id).value) : $(id).value;
+                    if (['badgeColor', 'textColor', 'lineColor'].includes(id)) style.preset = 'custom';
+                    persistStyle();
+                    syncControls();
+                    if (!popover.hidden && selectedId !== null) showPopover(findPin(selectedId));
+                });
+            }
+            for (const button of document.querySelectorAll('[data-preset]')) {
+                button.addEventListener('click', () => {
+                    Object.assign(style, presets[button.dataset.preset], { preset: button.dataset.preset });
+                    persistStyle();
+                    syncControls();
+                });
+            }
+
+            function loadFile(file) {
+                if (!file || !file.type.startsWith('image/')) { notify(t('invalidFile'), true); return; }
+                if (pins.length && !window.confirm(t('replaceConfirm'))) return;
+                const url = URL.createObjectURL(file);
+                const loaded = new Image();
+                loaded.onload = () => {
+                    URL.revokeObjectURL(url);
+                    if (!loaded.naturalWidth || !loaded.naturalHeight) { notify(t('invalidImage'), true); return; }
+                    sourceImage = loaded;
+                    sourceName = file.name || 'image';
+                    canvas.width = loaded.naturalWidth;
+                    canvas.height = loaded.naturalHeight;
+                    pins = [];
+                    selectedId = null;
+                    nextId = 1;
+                    nextNumber = 1;
+                    hidePopover();
+                    $('emptyState').hidden = true;
+                    canvasWrap.hidden = false;
+                    $('imageMeta').textContent = `${sourceName} · ${loaded.naturalWidth} × ${loaded.naturalHeight}px`;
+                    for (const id of ['copyButton', 'saveButton', 'zoomOutButton', 'zoomInButton', 'fitButton', 'actualButton']) $(id).disabled = false;
+                    fitZoom();
+                    redraw();
+                    renderPinList();
+                    notify(t('imageLoaded'));
+                };
+                loaded.onerror = () => { URL.revokeObjectURL(url); notify(t('imageOpenFailed'), true); };
+                loaded.src = url;
+            }
+
+            async function loadClipboardImage() {
+                if (!navigator.clipboard?.read) {
+                    notify(t('clipboardUnsupported'), true);
+                    return;
+                }
+
+                try {
+                    const items = await navigator.clipboard.read();
+                    for (const item of items) {
+                        const type = item.types.includes('image/png') ? 'image/png' : item.types.find((value) => value.startsWith('image/'));
+                        if (!type) continue;
+
+                        const blob = await item.getType(type);
+                        const extension = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg' }[type] || 'img';
+                        loadFile(new File([blob], `clipboard-image-${Date.now()}.${extension}`, { type }));
+                        return;
+                    }
+                    notify(t('clipboardEmpty'), true);
+                } catch (error) {
+                    const denied = error?.name === 'NotAllowedError' || error?.name === 'SecurityError';
+                    notify(t(denied ? 'clipboardDenied' : 'clipboardReadFailed'), true);
+                }
+            }
+
+            $('imageInput').addEventListener('change', (event) => {
+                loadFile(event.target.files?.[0]);
+                event.target.value = '';
+            });
+            $('fileLoadButton').addEventListener('click', () => $('imageInput').click());
+            $('emptyUploadButton').addEventListener('click', () => $('imageInput').click());
+            $('clipboardLoadButton').addEventListener('click', loadClipboardImage);
+            $('emptyClipboardButton').addEventListener('click', loadClipboardImage);
+            for (const target of [$('uploadZone'), stage]) {
+                target.addEventListener('dragover', (event) => { event.preventDefault(); target.classList.add('is-dragover'); });
+                target.addEventListener('dragleave', () => target.classList.remove('is-dragover'));
+                target.addEventListener('drop', (event) => {
+                    event.preventDefault();
+                    target.classList.remove('is-dragover');
+                    loadFile(event.dataTransfer?.files?.[0]);
+                });
+            }
+            document.addEventListener('paste', (event) => {
+                const file = [...(event.clipboardData?.files || [])].find((item) => item.type.startsWith('image/')) ||
+                    [...(event.clipboardData?.items || [])].find((item) => item.type.startsWith('image/'))?.getAsFile();
+                if (file) { event.preventDefault(); loadFile(file); }
+            });
+
+            $('zoomOutButton').addEventListener('click', () => setZoom(zoom / 1.25));
+            $('zoomInButton').addEventListener('click', () => setZoom(zoom * 1.25));
+            $('fitButton').addEventListener('click', fitZoom);
+            $('actualButton').addEventListener('click', () => setZoom(1));
+            $('renumberButton').addEventListener('click', () => {
+                pins.forEach((pin, index) => { pin.number = index + 1; });
+                nextNumber = pins.length + 1;
+                redraw();
+                renderPinList();
+                if (selectedId !== null) showPopover(findPin(selectedId));
+            });
+            $('clearButton').addEventListener('click', () => {
+                if (!window.confirm(t('clearConfirm'))) return;
+                pins = [];
+                selectedId = null;
+                nextNumber = 1;
+                hidePopover();
+                redraw();
+                renderPinList();
+            });
+
+            function pngBlob() {
+                return new Promise((resolve, reject) => {
+                    if (!sourceImage) { reject(new Error(t('needImage'))); return; }
+                    const output = document.createElement('canvas');
+                    output.width = sourceImage.naturalWidth;
+                    output.height = sourceImage.naturalHeight;
+                    drawScene(output.getContext('2d'), false);
+                    output.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('pngFailed'))), 'image/png');
+                });
+            }
+
+            $('saveButton').addEventListener('click', async () => {
+                try {
+                    const blob = await pngBlob();
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `${sourceName.replace(/\.[^.]+$/, '')}-${t('fileSuffix')}.png`;
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    notify(t('saveDone'));
+                } catch (error) { notify(error.message || t('saveFailed'), true); }
+            });
+
+            $('copyButton').addEventListener('click', async () => {
+                if (!navigator.clipboard?.write || !window.ClipboardItem) {
+                    notify(t('copyUnsupported'), true);
+                    return;
+                }
+                try {
+                    const blob = await pngBlob();
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    notify(t('copyDone'));
+                } catch (_) { notify(t('copyFailed'), true); }
+            });
+
+            $('languageSelect').addEventListener('change', (event) => {
+                language = event.target.value;
+                try { localStorage.setItem('number-pin-language', language); }
+                catch (_) { /* 언어 설정 저장을 사용할 수 없는 환경 */ }
+                applyLanguage();
+            });
+
+            document.addEventListener('keydown', (event) => {
+                const editing = event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement;
+                if (event.key === 'Escape') { hidePopover(); selectedId = null; redraw(); renderPinList(); }
+                if (!editing && selectedId !== null && (event.key === 'Delete' || event.key === 'Backspace')) {
+                    event.preventDefault();
+                    deletePin(selectedId);
+                }
+            });
+
+            syncControls();
+            applyLanguage();
+        })();
+    </script>
+</body>
+</html>
