@@ -2,14 +2,14 @@
   // 독립 HTML의 브라우저 언어별 메뉴 문구
   const menuMessages = {
     ko: {
-      skip: '본문으로 이동', language: '언어', tools: '도구', count: '3개',
+      skip: '본문으로 이동', language: '언어', heroTitle: '작업 도구', tools: '도구', count: '3개',
       feedback: '화면별 피드백', feedbackDescription: '검토 목록 · 피드백 기록',
       editor: '이미지 번호 핀 편집기', editorDescription: '번호 핀 추가 · 이미지 저장',
       fcmTest: 'FCM 웹 테스트', fcmDescription: '토큰 발급 · 푸시 수신 확인',
       description: '화면별 피드백, 이미지 번호 핀 편집기, FCM 웹 테스트',
     },
     en: {
-      skip: 'Skip to content', language: 'Language', tools: 'Tools', count: '3 tools',
+      skip: 'Skip to content', language: 'Language', heroTitle: 'Work tools', tools: 'Tools', count: '3 tools',
       feedback: 'Screen feedback', feedbackDescription: 'Checklists · Review notes',
       editor: 'Image number pin editor', editorDescription: 'Numbered pins · Image export',
       fcmTest: 'FCM web test', fcmDescription: 'Registration token · Push delivery',

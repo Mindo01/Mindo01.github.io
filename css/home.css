@@ -9,6 +9,7 @@
   --switch: #edf1f8;
   --shadow: #23365612;
   --focus: #527ee7;
+  --hero-background: #eaf0ff;
   font-family: system-ui, "맑은 고딕", sans-serif;
   font-synthesis: none;
 }
@@ -33,8 +34,13 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
 .language-switch button { min-width: 44px; min-height: 36px; padding: 5px 9px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: .875rem; font-weight: 650; }
 .language-switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 5px var(--shadow); }
 .main { flex: 1; width: min(100% - 64px, 1120px); margin: 42px auto 64px; }
+.toolbox-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; min-height: 190px; margin-bottom: 30px; padding: 24px 38px; border-radius: 20px; background: var(--hero-background); }
+.toolbox-copy { min-width: 0; }
+.toolbox-copy h1 { margin: 0; font-size: 2.25rem; line-height: 1.25; font-weight: 750; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.toolbox-sign { display: block; margin-top: 10px; color: var(--muted); font-size: .875rem; }
+.toolbox-art { display: block; width: 245px; max-width: 100%; height: auto; justify-self: center; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-.section-heading h1 { margin: 0; font-size: 1.375rem; font-weight: 750; letter-spacing: -.04em; }
+.section-heading h2 { margin: 0; font-size: 1.375rem; font-weight: 750; letter-spacing: -.04em; }
 .tool-count { font-size: .875rem; color: var(--muted); }
 .tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .tool-card { display: flex; flex-direction: column; min-width: 0; isolation: isolate; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: 0 4px 12px var(--shadow); transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
@@ -50,7 +56,7 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
 .tool-card-editor .confetti-one { background: #64b7a3; transform: rotate(-25deg); }
 .tool-card-fcm .confetti-one { background: #ab8ce6; }
 .card-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 23px 23px 21px; }
-.card-body h2 { margin: 0; font-size: 1.125rem; line-height: 1.5; font-weight: 750; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.card-body h3 { margin: 0; font-size: 1.125rem; line-height: 1.5; font-weight: 750; letter-spacing: -.035em; overflow-wrap: anywhere; }
 .card-body p { margin: 8px 0 21px; color: var(--muted); font-size: 1rem; line-height: 1.65; }
 .card-path { margin-top: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
 .tool-card:focus-visible { transform: translateY(-5px); border-color: var(--focus); }
@@ -73,13 +79,17 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
   .brand { font-size: 1.125rem; gap: 9px; }
   .brand-domain { display: none; }
   .main { margin-top: 28px; margin-bottom: 40px; }
+  .toolbox-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 22px 18px 18px; margin-bottom: 24px; text-align: center; }
+  .toolbox-copy h1 { font-size: 1.75rem; }
+  .toolbox-sign { display: none; }
+  .toolbox-art { width: 215px; }
   .section-heading { margin-bottom: 18px; }
   .tool-grid { grid-template-columns: 1fr; gap: 22px; }
   .language-switch button { min-height: 40px; }
 }
 
 @media (prefers-color-scheme: dark) {
-  :root { --background: #111721; --surface: #1b2432; --ink: #edf2fa; --muted: #a9b6cb; --line: #344052; --brand: #91b2ff; --switch: #121b29; --shadow: #00000024; --focus: #91b2ff; }
+  :root { --background: #111721; --surface: #1b2432; --ink: #edf2fa; --muted: #a9b6cb; --line: #344052; --brand: #91b2ff; --switch: #121b29; --shadow: #00000024; --focus: #91b2ff; --hero-background: #253754; }
   .tool-card-feedback { --thumbnail-bg: #253c60; --thumbnail-dot: #7596c830; }
   .tool-card-editor { --thumbnail-bg: #21443f; --thumbnail-dot: #8ac9b830; }
   .tool-card-fcm { --thumbnail-bg: #3b2e5a; --thumbnail-dot: #c6a8f030; }
