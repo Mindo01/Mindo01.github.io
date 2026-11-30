@@ -11,6 +11,7 @@
     main { width: min(100% - 32px, 480px); text-align: center; }
     h1 { margin: 0 0 28px; font-size: clamp(28px, 5vw, 40px); }
     a { display: block; padding: 20px 24px; border-radius: 14px; background: #2264dc; color: #fff; font-size: 18px; font-weight: 700; text-decoration: none; }
+    a + a { margin-top: 12px; }
     a:hover { background: #174eb6; }
     a:focus-visible { outline: 3px solid #8cb4ff; outline-offset: 4px; }
     @media (prefers-color-scheme: dark) { body { background: #11151c; color: #f2f4f7; } }
@@ -19,8 +20,21 @@
 <body>
   <main>
     <h1>Mindo01</h1>
-    <a href="./screen_feedback/">화면별 피드백</a>
-    <a href="./editor/">이미지 번호 핀 편집기</a>
+    <a href="./screen_feedback/" data-i18n="feedback">화면별 피드백</a>
+    <a href="./editor/" data-i18n="editor">이미지 번호 핀 편집기</a>
+    <a href="./fcm-web-test/" data-i18n="fcmTest">FCM 웹 테스트</a>
   </main>
+  <script>
+    // 독립 HTML의 브라우저 언어별 메뉴 문구
+    const language = navigator.language.toLowerCase().startsWith('ko') ? 'ko' : 'en';
+    const menuMessages = {
+      ko: { feedback: '화면별 피드백', editor: '이미지 번호 핀 편집기', fcmTest: 'FCM 웹 테스트' },
+      en: { feedback: 'Screen feedback', editor: 'Image number pin editor', fcmTest: 'FCM web test' },
+    };
+    document.documentElement.lang = language;
+    document.querySelectorAll('[data-i18n]').forEach((element) => {
+      element.textContent = menuMessages[language][element.dataset.i18n];
+    });
+  </script>
 </body>
 </html>

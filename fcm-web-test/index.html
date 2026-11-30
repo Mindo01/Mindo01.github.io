@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FCM 웹 푸시 테스트</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f3f5f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(900px, 100%); margin: 36px auto; padding: 0 20px; }
+    header, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { font-size: 1.7rem; margin: 0; }
+    h2 { font-size: 1.15rem; margin: 0 0 16px; }
+    p, li { line-height: 1.65; }
+    .muted, .hint { color: #526078; }
+    .hint { font-size: .9rem; margin: 8px 0 16px; }
+    section { background: white; border: 1px solid #dce2ed; border-radius: 12px; padding: 24px; margin-top: 20px; }
+    label { display: block; font-weight: 600; margin-bottom: 8px; }
+    textarea, input, select, button { font: inherit; }
+    textarea, input { width: 100%; padding: 12px; border: 1px solid #bac4d5; border-radius: 6px; background: white; color: inherit; }
+    textarea { min-height: 190px; resize: vertical; font-family: ui-monospace, monospace; font-size: .9rem; }
+    textarea[readonly], input[readonly] { background: #f6f8fb; }
+    #token { min-height: 94px; word-break: break-all; }
+    select { padding: 7px; border-radius: 6px; border: 1px solid #bac4d5; }
+    button { padding: 10px 16px; border: 0; border-radius: 6px; background: #2458c6; color: white; cursor: pointer; }
+    button.secondary { background: #e8edf6; color: #233650; }
+    button:disabled { opacity: .5; cursor: default; }
+    :focus-visible { outline: 3px solid #91b1f7; outline-offset: 2px; }
+    #status { padding: 12px 16px; background: #eaf0fd; border-radius: 8px; line-height: 1.5; }
+    #status[data-kind="error"] { background: #fdebed; color: #a11a2e; }
+    #status[data-kind="success"] { background: #e6f5ec; color: #165a35; }
+    #log { margin-top: 16px; max-height: 480px; overflow: auto; }
+    .entry { border-top: 1px solid #e0e5ee; padding: 12px 0; }
+    .entry strong { font-size: .9rem; }
+    .entry time { display: block; color: #526078; font-size: .8rem; margin-bottom: 5px; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f5f7fb; padding: 12px; border-radius: 6px; font-size: .85rem; }
+    code { overflow-wrap: anywhere; }
+    ol { padding-left: 22px; margin-bottom: 0; }
+    a { color: #2458c6; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 data-i18n="title">FCM 웹 푸시 테스트</h1>
+      <div>
+        <label for="language" data-i18n="language">언어</label>
+        <select id="language"><option value="ko">한국어</option><option value="en">English</option></select>
+      </div>
+    </header>
+    <p class="muted" data-i18n="intro">Firebase 설정과 VAPID 공개 키를 입력하고 콘솔에서 보낸 메시지를 확인하세요.</p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p id="environment" class="hint"></p>
+
+    <section>
+      <h2 data-i18n="settings">1. Firebase 설정</h2>
+      <label for="config" data-i18n="configLabel">SDK 구성 객체</label>
+      <textarea id="config" spellcheck="false" autocomplete="off" aria-describedby="configHint"></textarea>
+      <p id="configHint" class="hint" data-i18n="configHint">Firebase 콘솔의 const firebaseConfig = { ... }; 또는 JSON 객체를 붙여 넣으세요. import와 initializeApp 코드는 제외하세요.</p>
+      <label for="vapid" data-i18n="vapidLabel">웹 푸시 인증서의 VAPID 공개 키</label>
+      <input id="vapid" type="text" spellcheck="false" autocomplete="off" aria-describedby="vapidHint">
+      <p id="vapidHint" class="hint" data-i18n="vapidHint">프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서의 키 쌍에서 복사하세요. 서비스 계정 비공개 키는 입력하지 마세요.</p>
+      <button id="start" type="button" data-i18n="start">알림 허용 · 토큰 발급</button>
+      <p class="hint" data-i18n="sessionHint">초기화 후에는 설정을 잠급니다. 다른 프로젝트나 키를 쓰려면 이 주소의 사이트 데이터를 삭제하고 새로고침하세요.</p>
+    </section>
+
+    <section>
+      <div class="row">
+        <h2 data-i18n="tokenHeading">2. FCM 등록 토큰</h2>
+        <button id="copy" type="button" class="secondary" disabled data-i18n="copy">토큰 복사</button>
+      </div>
+      <label for="token" class="hint" data-i18n="tokenHint">발급된 토큰을 Firebase 콘솔의 테스트 메시지 수신 대상으로 입력하세요.</label>
+      <textarea id="token" readonly spellcheck="false"></textarea>
+      <ol>
+        <li data-i18n="step1">Firebase 콘솔 → Messaging에서 알림 메시지를 작성하세요.</li>
+        <li data-i18n="step2">테스트 메시지 보내기 → FCM 등록 토큰 추가에 위 토큰을 붙여 넣고 전송하세요.</li>
+        <li data-i18n="step3">이 페이지에 포커스가 있으면 아래 로그에 표시됩니다. 다른 탭을 보고 있으면 시스템 알림을 확인하세요.</li>
+      </ol>
+      <p class="hint" data-i18n="noSend">이 페이지는 수신용입니다. 발송은 Firebase 콘솔에서 진행하세요. 토큰 발급만으로 메시지 수신 성공을 판단할 수는 없습니다.</p>
+    </section>
+
+    <section>
+      <div class="row">
+        <h2 data-i18n="logHeading">3. 수신 · 오류 로그</h2>
+        <button id="clear" type="button" class="secondary" data-i18n="clear">로그 지우기</button>
+      </div>
+      <p class="hint" data-i18n="logHint">열린 페이지에서만 로그를 모으며 새로고침하면 지워집니다. 백그라운드 수신 로그는 서비스 워커에서도 확인할 수 있습니다.</p>
+      <div id="log" role="log" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    const messages = {
+      ko: {
+        title: 'FCM 웹 푸시 테스트', language: '언어',
+        intro: 'Firebase 설정과 VAPID 공개 키를 입력하고 콘솔에서 보낸 메시지를 확인하세요.',
+        settings: '1. Firebase 설정', configLabel: 'SDK 구성 객체',
+        configHint: 'Firebase 콘솔의 const firebaseConfig = { ... }; 또는 JSON 객체를 붙여 넣으세요. import와 initializeApp 코드는 제외하세요.',
+        vapidLabel: '웹 푸시 인증서의 VAPID 공개 키',
+        vapidHint: '프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서의 키 쌍에서 복사하세요. 서비스 계정 비공개 키는 입력하지 마세요.',
+        start: '알림 허용 · 토큰 발급', refresh: '토큰 다시 확인', busy: '처리 중…',
+        sessionHint: '초기화 후에는 설정을 잠급니다. 다른 프로젝트나 키를 쓰려면 이 주소의 사이트 데이터를 삭제하고 새로고침하세요.',
+        tokenHeading: '2. FCM 등록 토큰', copy: '토큰 복사',
+        tokenHint: '발급된 토큰을 Firebase 콘솔의 테스트 메시지 수신 대상으로 입력하세요.',
+        step1: 'Firebase 콘솔 → Messaging에서 알림 메시지를 작성하세요.',
+        step2: '테스트 메시지 보내기 → FCM 등록 토큰 추가에 위 토큰을 붙여 넣고 전송하세요.',
+        step3: '이 페이지에 포커스가 있으면 아래 로그에 표시됩니다. 다른 탭을 보고 있으면 시스템 알림을 확인하세요.',
+        noSend: '이 페이지는 수신용입니다. 발송은 Firebase 콘솔에서 진행하세요. 토큰 발급만으로 메시지 수신 성공을 판단할 수는 없습니다.',
+        logHeading: '3. 수신 · 오류 로그', clear: '로그 지우기',
+        logHint: '열린 페이지에서만 로그를 모으며 새로고침하면 지워집니다. 백그라운드 수신 로그는 서비스 워커에서도 확인할 수 있습니다.',
+        ready: '설정을 입력한 뒤 토큰을 발급하세요.', working: '알림 권한과 서비스 워커를 확인하고 있습니다.',
+        tokenReady: '토큰 발급 완료. Firebase 콘솔에서 테스트 메시지를 보내세요.',
+        received: 'FCM 메시지를 수신했습니다.', copied: '토큰을 복사했습니다.',
+        error: '오류', foreground: '포그라운드 메시지 수신', background: '백그라운드 메시지 수신',
+        workerReady: '서비스 워커 활성화 완료', tokenIssued: 'FCM 토큰 발급 완료',
+        permission: '알림 권한', granted: '허용', denied: '차단', default: '미선택', unavailable: '지원 안 함',
+        secure: '파일을 직접 열 수 없습니다. localhost 또는 HTTPS에서 접속하세요.',
+        unsupported: '이 브라우저에서는 웹 푸시를 지원하지 않습니다. 최신 데스크톱 Chrome 또는 Edge에서 확인하세요.',
+        configInvalid: 'SDK 구성 객체를 확인하세요. JSON 또는 문자열 값으로 구성된 firebaseConfig 객체를 입력하세요.',
+        configMissing: 'SDK 구성 객체에 필요한 값이 없거나 예시 값이 남아 있습니다: {fields}',
+        vapidInvalid: 'VAPID 공개 키를 확인하세요. 웹 푸시 인증서의 공개 키 전체를 입력하세요.',
+        blocked: '알림이 차단되어 있습니다. 주소창의 사이트 설정에서 알림을 허용한 뒤 다시 시도하세요.',
+        dismissed: '알림 권한을 허용해야 토큰을 발급할 수 있습니다.',
+        sdkFailed: 'Firebase SDK를 불러오지 못했습니다. 인터넷 연결과 gstatic.com 접근을 확인하세요.',
+        workerFailed: '서비스 워커를 활성화하지 못했습니다. HTML과 같은 폴더에 firebase-messaging-sw.js가 있는지 확인하세요.',
+        noToken: 'FCM 토큰을 받지 못했습니다. 프로젝트 설정과 네트워크를 확인하세요.',
+        copyFailed: '복사하지 못했습니다. 토큰 입력란에서 직접 선택해 복사하세요.',
+        tokenFailed: '프로젝트·VAPID 키가 같은 프로젝트의 값인지, FCM Registration API 사용 여부와 네트워크를 확인하세요.',
+      },
+      en: {
+        title: 'FCM web push test', language: 'Language',
+        intro: 'Enter your Firebase configuration and public VAPID key, then receive a message from the console.',
+        settings: '1. Firebase settings', configLabel: 'SDK configuration object',
+        configHint: 'Paste const firebaseConfig = { ... }; from the Firebase console, or a JSON object. Exclude imports and initializeApp calls.',
+        vapidLabel: 'Public VAPID key from Web Push certificates',
+        vapidHint: 'Copy the key pair value from Project settings → Cloud Messaging → Web Push certificates. Do not enter a service account private key.',
+        start: 'Allow notifications · Get token', refresh: 'Check token again', busy: 'Working…',
+        sessionHint: 'Settings are locked after initialization. To change the project or key, clear site data for this address and reload.',
+        tokenHeading: '2. FCM registration token', copy: 'Copy token',
+        tokenHint: 'Use this token as the recipient of a test message in the Firebase console.',
+        step1: 'Open Messaging in the Firebase console and compose a notification message.',
+        step2: 'Choose Send test message, paste the token under Add an FCM registration token, and send.',
+        step3: 'With this page focused, check the log below. With another tab focused, check system notifications.',
+        noSend: 'This page receives messages. Send them from the Firebase console. A token alone does not confirm successful message delivery.',
+        logHeading: '3. Message and error log', clear: 'Clear log',
+        logHint: 'Logs are collected while the page is open and cleared on reload. Background messages are also logged in the service worker console.',
+        ready: 'Enter your settings, then request a token.', working: 'Checking notification permission and the service worker.',
+        tokenReady: 'Token ready. Send a test message from the Firebase console.',
+        received: 'Received an FCM message.', copied: 'Token copied.',
+        error: 'Error', foreground: 'Foreground message received', background: 'Background message received',
+        workerReady: 'Service worker activated', tokenIssued: 'FCM token ready',
+        permission: 'Notification permission', granted: 'Allowed', denied: 'Blocked', default: 'Not selected', unavailable: 'Unavailable',
+        secure: 'Do not open the file directly. Serve it on localhost or HTTPS.',
+        unsupported: 'Web push is unavailable in this browser. Try a current desktop version of Chrome or Edge.',
+        configInvalid: 'Check the SDK configuration. Enter JSON or a firebaseConfig object with string values.',
+        configMissing: 'Required values are missing or still contain placeholders: {fields}',
+        vapidInvalid: 'Check the public VAPID key. Paste the entire public key from Web Push certificates.',
+        blocked: 'Notifications are blocked. Allow them in the address bar site settings, then try again.',
+        dismissed: 'Allow notifications before requesting a token.',
+        sdkFailed: 'Could not load the Firebase SDK. Check your connection and access to gstatic.com.',
+        workerFailed: 'Could not activate the service worker. Keep firebase-messaging-sw.js in the same folder as the HTML file.',
+        noToken: 'FCM returned no token. Check your project settings and network.',
+        copyFailed: 'Could not copy the token. Select and copy it from the token field.',
+        tokenFailed: 'Check that the config and VAPID key belong to the same project, that FCM Registration API is enabled, and that the network is available.',
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    let language = 'ko';
+    let busy = false;
+    let session = null;
+    let sdkPromise;
+    let status = { key: 'ready', kind: 'info' };
+    const entries = [];
+    const configExample = `const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};`;
+    $('config').placeholder = configExample;
+    $('vapid').placeholder = 'B…';
+
+    // 독립 HTML 실행을 위한 한국어·영어 메시지 사전
+    function t(key, values = {}) {
+      return Object.entries(values).reduce(
+        (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+        messages[language][key] ?? key,
+      );
+    }
+
+    function renderEnvironment() {
+      const permission = 'Notification' in window ? Notification.permission : 'unavailable';
+      $('environment').textContent = `${location.origin} · ${t('permission')}: ${t(permission)}`;
+    }
+
+    function renderStatus() {
+      $('status').textContent = t(status.key, status.values);
+      $('status').dataset.kind = status.kind;
+      $('start').textContent = t(busy ? 'busy' : session ? 'refresh' : 'start');
+      $('start').disabled = busy;
+      $('config').readOnly = busy || Boolean(session);
+      $('vapid').readOnly = busy || Boolean(session);
+      $('copy').disabled = !$('token').value;
+      renderEnvironment();
+    }
+
+    function setStatus(key, kind = 'info', values = {}) {
+      status = { key, kind, values };
+      renderStatus();
+    }
+
+    function renderLog() {
+      $('log').replaceChildren();
+      for (const entry of entries) {
+        const container = document.createElement('div');
+        container.className = 'entry';
+        const time = document.createElement('time');
+        time.dateTime = entry.time.toISOString();
+        time.textContent = entry.time.toLocaleString(language === 'ko' ? 'ko-KR' : 'en-US');
+        const title = document.createElement('strong');
+        title.textContent = t(entry.key);
+        container.append(time, title);
+        if (entry.details !== undefined) {
+          const details = document.createElement('pre');
+          details.textContent = typeof entry.details === 'string'
+            ? entry.details : JSON.stringify(entry.details, null, 2);
+          container.append(details);
+        }
+        $('log').append(container);
+      }
+    }
+
+    function log(key, details) {
+      entries.unshift({ key, details, time: new Date() });
+      entries.splice(100);
+      renderLog();
+    }
+
+    function fail(key, values) {
+      const error = new Error(t(key, values));
+      error.uiKey = key;
+      error.uiValues = values;
+      return error;
+    }
+
+    // 코드 실행 없이 콘솔 구성 객체의 문자열 값과 주석만 해석
+    function parseConfig(source) {
+      const text = source.trim().replace(/^(?:const|let|var)\s+firebaseConfig\s*=\s*/, '').replace(/;\s*$/, '');
+      let position = 0;
+      const tokenPattern = /\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\\\r\n]|\\.)*'|[A-Za-z_$][\w$]*|[{}:,]/y;
+      function next() {
+        while (position < text.length) {
+          tokenPattern.lastIndex = position;
+          const match = tokenPattern.exec(text);
+          if (!match) throw fail('configInvalid');
+          position = tokenPattern.lastIndex;
+          if (/^\s|^\/\//.test(match[0]) || match[0].startsWith('/*')) continue;
+          return match[0];
+        }
+        return null;
+      }
+      function stringValue(token) {
+        if (!token || !['"', "'"].includes(token[0])) throw fail('configInvalid');
+        if (token[0] === '"') return JSON.parse(token);
+        const inner = token.slice(1, -1);
+        let result = '';
+        for (let index = 0; index < inner.length; index++) {
+          if (inner[index] !== '\\') {
+            result += inner[index];
+            continue;
+          }
+          const escaped = inner[++index];
+          if (escaped === "'") result += "'";
+          else if (escaped === 'u') {
+            const hex = inner.slice(index + 1, index + 5);
+            if (!/^[0-9a-f]{4}$/i.test(hex)) throw fail('configInvalid');
+            result += String.fromCharCode(parseInt(hex, 16));
+            index += 4;
+          } else {
+            result += JSON.parse(`"\\${escaped}"`);
+          }
+        }
+        return result;
+      }
+      try {
+        if (next() !== '{') throw fail('configInvalid');
+        const config = Object.create(null);
+        let key = next();
+        while (key !== '}') {
+          if (!key || !/^["'A-Za-z_$]/.test(key)) throw fail('configInvalid');
+          const name = /^["']/.test(key) ? stringValue(key) : key;
+          if (next() !== ':' || Object.hasOwn(config, name)) throw fail('configInvalid');
+          config[name] = stringValue(next());
+          const separator = next();
+          if (separator === '}') { key = '}'; break; }
+          if (separator !== ',') throw fail('configInvalid');
+          key = next();
+        }
+        if (next() !== null) throw fail('configInvalid');
+        const missing = ['apiKey', 'projectId', 'messagingSenderId', 'appId'].filter(
+          (name) => !config[name]?.trim() || /YOUR_|REPLACE_|<[^>]+>/.test(config[name]),
+        );
+        if (missing.length) throw fail('configMissing', { fields: missing.join(', ') });
+        return config;
+      } catch (error) {
+        if (error.uiKey) throw error;
+        throw fail('configInvalid');
+      }
+    }
+
+    function validateVapid(value) {
+      try {
+        if (!/^[A-Za-z0-9_-]+={0,2}$/.test(value)) throw new Error();
+        const normalized = value.replace(/=+$/, '');
+        const binary = atob(normalized.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - normalized.length % 4) % 4));
+        if (binary.length !== 65 || binary.charCodeAt(0) !== 4) throw new Error();
+        return normalized;
+      } catch {
+        throw fail('vapidInvalid');
+      }
+    }
+
+    async function loadSdk() {
+      // 페이지와 서비스 워커의 SDK 버전 일치
+      sdkPromise ??= Promise.all([
+        import('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js'),
+      ]).catch(() => {
+        sdkPromise = undefined;
+        throw fail('sdkFailed');
+      });
+      return sdkPromise;
+    }
+
+    function waitForWorker(registration) {
+      const worker = registration.installing || registration.waiting || registration.active;
+      if (!worker) return Promise.reject(fail('workerFailed'));
+      if (worker.state === 'activated') return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => finish(fail('workerFailed')), 20000);
+        function finish(error) {
+          clearTimeout(timeout);
+          worker.removeEventListener('statechange', check);
+          if (error) reject(error); else resolve();
+        }
+        function check() {
+          if (worker.state === 'activated') finish();
+          else if (worker.state === 'redundant') finish(fail('workerFailed'));
+        }
+        worker.addEventListener('statechange', check);
+        check();
+      });
+    }
+
+    $('start').addEventListener('click', async () => {
+      if (busy) return;
+      let stage = 'input';
+      try {
+        if (location.protocol === 'file:' || !window.isSecureContext) throw fail('secure');
+        if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) throw fail('unsupported');
+        const config = session?.config ?? parseConfig($('config').value);
+        const vapidKey = session?.vapidKey ?? validateVapid($('vapid').value.trim());
+        if (Notification.permission === 'denied') throw fail('blocked');
+        busy = true;
+        setStatus('working');
+        // クリック操作の直後に通知権限を要求
+        const permission = Notification.permission === 'granted'
+          ? 'granted' : await Notification.requestPermission();
+        if (permission !== 'granted') throw fail(permission === 'denied' ? 'blocked' : 'dismissed');
+        stage = 'sdk';
+        const [appSdk, messagingSdk] = await loadSdk();
+        if (!(await messagingSdk.isSupported())) throw fail('unsupported');
+        if (!session) {
+          const app = appSdk.initializeApp(config);
+          try {
+            session = { config, vapidKey, messaging: messagingSdk.getMessaging(app) };
+          } catch (error) {
+            await appSdk.deleteApp(app);
+            throw error;
+          }
+          messagingSdk.onMessage(session.messaging, (payload) => {
+            log('foreground', payload);
+            setStatus('received', 'success');
+          });
+          renderStatus();
+        }
+        stage = 'worker';
+        if (!session.registration) {
+          const workerUrl = new URL('./firebase-messaging-sw.js', location.href);
+          workerUrl.searchParams.set('config', JSON.stringify(config));
+          const registration = await navigator.serviceWorker.register(workerUrl.href, {
+            scope: new URL('./', location.href).pathname,
+            updateViaCache: 'none',
+          });
+          await waitForWorker(registration);
+          session.registration = registration;
+          log('workerReady', { scope: registration.scope });
+        }
+        stage = 'token';
+        const token = await messagingSdk.getToken(session.messaging, {
+          vapidKey, serviceWorkerRegistration: session.registration,
+        });
+        if (!token) throw fail('noToken');
+        $('token').value = token;
+        log('tokenIssued', { projectId: config.projectId });
+        setStatus('tokenReady', 'success');
+      } catch (error) {
+        const key = error.uiKey ?? (stage === 'worker' ? 'workerFailed' : 'tokenFailed');
+        log('error', { message: error.message, code: error.code ?? null, stage, hint: t(key, error.uiValues) });
+        setStatus(key, 'error', error.uiValues);
+      } finally {
+        busy = false;
+        renderStatus();
+      }
+    });
+
+    $('copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('token').value);
+        setStatus('copied', 'success');
+      } catch {
+        $('token').focus();
+        $('token').select();
+        setStatus('copyFailed', 'error');
+      }
+    });
+    $('clear').addEventListener('click', () => { entries.length = 0; renderLog(); });
+    $('language').addEventListener('change', (event) => {
+      language = event.target.value;
+      document.documentElement.lang = language;
+      document.title = t('title');
+      document.querySelectorAll('[data-i18n]').forEach((element) => {
+        element.textContent = t(element.dataset.i18n);
+      });
+      renderStatus();
+      renderLog();
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.type !== 'FCM_WEB_TEST_BACKGROUND') return;
+        if (!event.source?.scriptURL) return;
+        const source = new URL(event.source.scriptURL);
+        const expected = new URL('./firebase-messaging-sw.js', location.href);
+        if (source.origin !== expected.origin || source.pathname !== expected.pathname) return;
+        log('background', event.data.payload);
+        setStatus('received', 'success');
+      });
+    }
+    window.addEventListener('focus', renderEnvironment);
+    renderStatus();
+    if (location.protocol === 'file:' || !window.isSecureContext) setStatus('secure', 'error');
+  </script>
+</body>
+</html>
