@@ -3,38 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="화면별 피드백, 이미지 번호 핀 편집기, FCM 웹 테스트">
   <title>Mindo01</title>
-  <style>
-    :root { color-scheme: light dark; font-family: system-ui, "맑은 고딕", sans-serif; }
-    * { box-sizing: border-box; }
-    body { min-height: 100vh; margin: 0; display: grid; place-items: center; background: #f5f6f9; color: #202738; }
-    main { width: min(100% - 32px, 480px); text-align: center; }
-    h1 { margin: 0 0 28px; font-size: clamp(28px, 5vw, 40px); }
-    a { display: block; padding: 20px 24px; border-radius: 14px; background: #2264dc; color: #fff; font-size: 18px; font-weight: 700; text-decoration: none; }
-    a + a { margin-top: 12px; }
-    a:hover { background: #174eb6; }
-    a:focus-visible { outline: 3px solid #8cb4ff; outline-offset: 4px; }
-    @media (prefers-color-scheme: dark) { body { background: #11151c; color: #f2f4f7; } }
-  </style>
+  <link rel="stylesheet" href="./css/home.css">
+  <script src="./js/home.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>Mindo01</h1>
-    <a href="./screen_feedback/" data-i18n="feedback">화면별 피드백</a>
-    <a href="./editor/" data-i18n="editor">이미지 번호 핀 편집기</a>
-    <a href="./fcm-web-test/" data-i18n="fcmTest">FCM 웹 테스트</a>
+  <a class="skip-link" href="#tools" data-i18n="skip">본문으로 이동</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="Mindo01">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span>Mindo01<span class="brand-domain">.github.io</span></span>
+      </a>
+      <div class="language-switch" role="group" aria-label="언어" data-i18n-aria="language">
+        <button type="button" data-language="ko" aria-pressed="true" aria-label="한국어">KO</button>
+        <button type="button" data-language="en" aria-pressed="false" aria-label="English">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="tools" class="main">
+    <div class="section-heading">
+      <h1 data-i18n="tools">도구</h1>
+      <span class="tool-count" data-i18n="count">3개</span>
+    </div>
+    <div class="tool-grid">
+      <a class="tool-card tool-card-feedback" href="./screen_feedback/" aria-labelledby="feedback-title" aria-describedby="feedback-description">
+        <div class="thumbnail" aria-hidden="true">
+          <span class="thumbnail-orbit"></span><span class="thumbnail-confetti confetti-one"></span><span class="thumbnail-confetti confetti-two"></span>
+          <img class="tool-illustration" src="./assets/home/feedback.svg" width="400" height="280" alt="" decoding="async">
+        </div>
+        <div class="card-body">
+          <h2 id="feedback-title" data-i18n="feedback">화면별 피드백</h2>
+          <p id="feedback-description" data-i18n="feedbackDescription">검토 목록 · 피드백 기록</p>
+          <code class="card-path">/screen_feedback/</code>
+        </div>
+      </a>
+      <a class="tool-card tool-card-editor" href="./editor/" aria-labelledby="editor-title" aria-describedby="editor-description">
+        <div class="thumbnail" aria-hidden="true">
+          <span class="thumbnail-orbit"></span><span class="thumbnail-confetti confetti-one"></span><span class="thumbnail-confetti confetti-two"></span>
+          <img class="tool-illustration" src="./assets/home/editor.svg" width="400" height="280" alt="" decoding="async">
+        </div>
+        <div class="card-body">
+          <h2 id="editor-title" data-i18n="editor">이미지 번호 핀 편집기</h2>
+          <p id="editor-description" data-i18n="editorDescription">번호 핀 추가 · 이미지 저장</p>
+          <code class="card-path">/editor/</code>
+        </div>
+      </a>
+      <a class="tool-card tool-card-fcm" href="./fcm-web-test/" aria-labelledby="fcm-title" aria-describedby="fcm-description">
+        <div class="thumbnail" aria-hidden="true">
+          <span class="thumbnail-orbit"></span><span class="thumbnail-confetti confetti-one"></span><span class="thumbnail-confetti confetti-two"></span>
+          <img class="tool-illustration" src="./assets/home/fcm.svg" width="400" height="280" alt="" decoding="async">
+        </div>
+        <div class="card-body">
+          <h2 id="fcm-title" data-i18n="fcmTest">FCM 웹 테스트</h2>
+          <p id="fcm-description" data-i18n="fcmDescription">토큰 발급 · 푸시 수신 확인</p>
+          <code class="card-path">/fcm-web-test/</code>
+        </div>
+      </a>
+    </div>
   </main>
-  <script>
-    // 독립 HTML의 브라우저 언어별 메뉴 문구
-    const language = navigator.language.toLowerCase().startsWith('ko') ? 'ko' : 'en';
-    const menuMessages = {
-      ko: { feedback: '화면별 피드백', editor: '이미지 번호 핀 편집기', fcmTest: 'FCM 웹 테스트' },
-      en: { feedback: 'Screen feedback', editor: 'Image number pin editor', fcmTest: 'FCM web test' },
-    };
-    document.documentElement.lang = language;
-    document.querySelectorAll('[data-i18n]').forEach((element) => {
-      element.textContent = menuMessages[language][element.dataset.i18n];
-    });
-  </script>
+
+  <footer class="site-footer">Mindo01.github.io</footer>
 </body>
 </html>
